@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three GPU Builds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a spec-sheet comparison. Three build summaries side by side, then charts that keep one
+   color per build, then a facts table and a rating matrix that use the same row order. */
+:root {
+  color-scheme: light;
+  --plane: #f9f9f7;        /* page */
+  --surface: #fcfcfb;      /* cards and charts */
+  --ink: #0b0b0b;
+  --ink2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --track: #e1e0d9;
+  --a: #2a78d6;            /* build A */
+  --b: #eb6834;            /* build B */
+  --c: #1baf7a;            /* build C */
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10); --track: #383835;
+    --a: #3987e5; --b: #d95926; --c: #199e70;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10); --track: #383835;
+  --a: #3987e5; --b: #d95926; --c: #199e70;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font: 400 15px/1.55 var(--font);
+}
+.wrap {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(26px, 4.2vw, 38px); line-height: 1.15; }
+h2 { font-size: 21px; line-height: 1.25; }
+h3 { font-size: 16px; line-height: 1.3; }
+p { margin: 0; }
+.lede { color: var(--ink2); max-width: 64ch; margin-top: 12px; font-size: 16px; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); margin-bottom: 14px; }
+section { margin-top: 56px; }
+.sec-head { display: grid; gap: 6px; margin-bottom: 18px; }
+.sec-head p { color: var(--ink2); max-width: 66ch; }
+
+/* build summary cards */
+.builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; margin-top: 28px; }
+.build { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.build-top { display: flex; align-items: center; gap: 10px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.sw.a, .key.a { background: var(--a); } .sw.b, .key.b { background: var(--b); } .sw.c, .key.c { background: var(--c); }
+.build-name { font-weight: 600; font-size: 17px; }
+.build-vendor { font: 400 12.5px/1.4 var(--mono); color: var(--ink2); }
+.price { font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.price small { display: block; font-size: 13px; font-weight: 400; color: var(--ink2); letter-spacing: 0; margin-top: 4px; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.facts li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
+.facts span:first-child { color: var(--ink2); font-size: 12.5px; padding-top: 1px; }
+.pick { border-top: 1px solid var(--border); padding-top: 12px; color: var(--ink2); font-size: 14px; }
+
+/* chart cards */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 14px; font-size: 13.5px; color: var(--ink2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend .sw { width: 12px; height: 12px; }
+.legend .line { width: 16px; height: 2px; background: var(--ink); border-radius: 1px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; }
+.card p.sub { color: var(--ink2); font-size: 13px; margin-top: 3px; }
+.chart { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.chart .lab { fill: var(--ink2); font: 500 12px var(--font); }
+.chart .val { fill: var(--ink); font: 500 12.5px var(--font); }
+.chart .tick { fill: var(--muted); font: 400 11px var(--font); }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .fa { fill: var(--a); } .chart .fb { fill: var(--b); } .chart .fc { fill: var(--c); }
+.chart .cash { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .hit { fill: transparent; outline: none; }
+.chart .hit:hover, .chart .hit:focus-visible { fill: var(--ink); fill-opacity: 0.05; }
+.chart .hit:focus-visible { stroke: var(--ink); stroke-width: 1.5; }
+.chart .cashlab { fill: var(--ink2); font: 500 11px var(--font); }
+.note { font-size: 12.5px; color: var(--ink2); margin-top: 10px; }
+details { margin-top: 10px; font-size: 13px; }
+summary { cursor: pointer; color: var(--ink2); width: fit-content; padding: 2px 0; }
+summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 500; color: var(--ink2); font-size: 12.5px; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.facts-table th[scope="row"] { color: var(--ink2); min-width: 120px; }
+.facts-table td { min-width: 190px; }
+.facts-table thead th { color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.facts-table thead th .sw { display: inline-block; vertical-align: -1px; margin-right: 8px; }
+.facts-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+
+/* rating matrix */
+.matrix td, .matrix th { vertical-align: middle; }
+.meter { display: inline-flex; align-items: center; gap: 12px; }
+.segs { display: inline-flex; gap: 3px; }
+.seg { width: 18px; height: 6px; border-radius: 3px; background: var(--track); }
+.seg.on.a { background: var(--a); } .seg.on.b { background: var(--b); } .seg.on.c { background: var(--c); }
+.grade { font: 500 13px var(--mono); min-width: 2.2em; color: var(--ink); }
+
+/* tooltip */
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 9px 11px; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); max-width: 260px; }
+#tip .tt { font-weight: 600; margin-bottom: 5px; }
+#tip .tr { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+#tip .tr strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip .tr .nm { color: var(--ink2); }
+#tip .key { width: 12px; height: 3px; border-radius: 2px; flex: none; }
+#tip .ex { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+
+.pickgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.pickgrid .card { display: grid; gap: 8px; align-content: start; padding: 18px; }
+.pickgrid .build-top .build-name { font-size: 16px; }
+.pickgrid p { color: var(--ink2); font-size: 14.5px; }
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--ink2); font-size: 13px; display: grid; gap: 8px; max-width: 80ch; }
+@media (prefers-reduced-motion: no-preference) { .chart .hit { transition: fill-opacity 0.12s; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Hardware plan &middot; prices checked 8 Nov 2026</p>
+    <h1>Three GPU builds for a $60k budget</h1>
+    <p class="lede">Two NVIDIA workstations and one AMD box, compared on cost, memory, how each grows over the first months and which jobs each handles well. The jobs are Kaggle competitions, video rendering, game development and a local swarm of AI agents.</p>
+  </header>
+
+  <div class="builds" id="builds">
+    <article class="build">
+      <div class="build-top"><span class="sw a"></span><div><div class="build-name">A &middot; CUDA Workstation</div><div class="build-vendor">NVIDIA RTX PRO 6000 Max-Q</div></div></div>
+      <div class="price">$45.9k<small>2 cards, 192 GB. Includes platform and circuit.</small></div>
+      <ul class="facts">
+        <li><span>Grows to</span><span>4 cards, 384 GB, $76.5k by March</span></li>
+        <li><span>Machine</span><span>Threadripper PRO 9975WX, 128 GB RAM</span></li>
+        <li><span>Buying</span><span>One card a month, burn-in tested each time</span></li>
+      </ul>
+      <p class="pick">One machine for all four jobs. The default choice.</p>
+    </article>
+    <article class="build">
+      <div class="build-top"><span class="sw b"></span><div><div class="build-name">B &middot; Value NVIDIA</div><div class="build-vendor">NVIDIA RTX PRO 5000 72GB</div></div></div>
+      <div class="price">$51.3k<small>4 cards, 288 GB. Includes platform and circuit.</small></div>
+      <ul class="facts">
+        <li><span>Grows to</span><span>More cards later on the same board</span></li>
+        <li><span>Machine</span><span>Same Threadripper PRO platform as A</span></li>
+        <li><span>Buying</span><span>One card a month, full by March</span></li>
+      </ul>
+      <p class="pick">More memory per dollar than A, at about three quarters of the speed per card.</p>
+    </article>
+    <article class="build">
+      <div class="build-top"><span class="sw c"></span><div><div class="build-name">C &middot; AMD Big-Memory Box</div><div class="build-vendor">tinygrad tinybox red whale</div></div></div>
+      <div class="price">$51.0k<small>14 cards, 448 GB. The box is $50,000, plus about $1k for a 240 V circuit.</small></div>
+      <ul class="facts">
+        <li><span>Grows to</span><span>Already full. More memory means a second box</span></li>
+        <li><span>Machine</span><span>32-core Genoa, 32 GB RAM, 14 Radeon AI PRO R9700</span></li>
+        <li><span>Buying</span><span>One order, wire payment, ships in 1 to 8 weeks</span></li>
+      </ul>
+      <p class="pick">The most memory for the money. Built for serving very large open models.</p>
+    </article>
+  </div>
+
+  <section aria-labelledby="h-first60">
+    <div class="sec-head">
+      <h2 id="h-first60">What the first $60k buys</h2>
+      <p>None of the three uses the full $60k. A buys two cards and keeps $14.1k in reserve, B keeps $8.7k and C keeps $9.0k. Costs include the platform and a 240 V circuit where one is needed.</p>
+    </div>
+    <div class="legend" aria-label="Legend"><span><i class="sw a"></i>A CUDA Workstation</span><span><i class="sw b"></i>B Value NVIDIA</span><span><i class="sw c"></i>C AMD Big-Memory Box</span></div>
+    <div class="grid3">
+      <div class="card"><h3>Total cost</h3><p class="sub">Thousands of dollars</p><div id="c-cost"></div><details><summary>Table view</summary><div class="tablewrap" id="t-cost"></div></details></div>
+      <div class="card"><h3>GPU memory</h3><p class="sub">Gigabytes across all cards</p><div id="c-mem"></div><details><summary>Table view</summary><div class="tablewrap" id="t-mem"></div></details></div>
+      <div class="card"><h3>Cost per GB of GPU memory</h3><p class="sub">Dollars, whole machine included</p><div id="c-gb"></div><details><summary>Table view</summary><div class="tablewrap" id="t-gb"></div></details></div>
+    </div>
+    <p class="note">At four cards, A costs $76.5k for 384 GB, or $199 per GB. The RTX PRO 6000 card alone is about $159 per GB.</p>
+  </section>
+
+  <section aria-labelledby="h-grow">
+    <div class="sec-head">
+      <h2 id="h-grow">How each build grows</h2>
+      <p>The plan assumes $20k of new budget each month, starting at Thanksgiving. A and B add one card a month so each card can be tested before the next arrives. C is one purchase in January, and ships in 1 to 8 weeks.</p>
+    </div>
+    <div class="legend" aria-label="Legend"><span><i class="sw a"></i>A CUDA Workstation</span><span><i class="sw b"></i>B Value NVIDIA</span><span><i class="sw c"></i>C AMD Big-Memory Box</span><span><i class="line"></i>Cash available</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Money spent so far</h3><p class="sub">Cumulative, thousands of dollars, against cash available</p><div id="c-spend"></div><details><summary>Table view</summary><div class="tablewrap" id="t-spend"></div></details></div>
+      <div class="card"><h3>GPU memory you own</h3><p class="sub">Gigabytes installed at the end of each month</p><div id="c-owned"></div><details><summary>Table view</summary><div class="tablewrap" id="t-owned"></div></details></div>
+    </div>
+    <p class="note">A reaches 4 cards in March, including a second 128 GB RAM kit. At the same card-a-month pace, B finishes in March for $51.3k. Memory for C counts from delivery, which falls between February and March.</p>
+  </section>
+
+  <section aria-labelledby="h-fit">
+    <div class="sec-head">
+      <h2 id="h-fit">What each build is good at</h2>
+      <p>Four segments is the best fit. The grades are the author's estimates from the research, not benchmark results.</p>
+    </div>
+    <div class="facts-card">
+      <div class="tablewrap">
+        <table class="matrix" id="matrix"></table>
+      </div>
+    </div>
+    <p class="note">C scores low on Kaggle and rendering because those tools expect CUDA, and Kaggle scores code competitions on NVIDIA hardware. Game development for C drops a step because the box ships with only 32 GB of RAM.</p>
+  </section>
+
+  <section aria-labelledby="h-facts">
+    <div class="sec-head">
+      <h2 id="h-facts">The details that differ</h2>
+    </div>
+    <div class="facts-card">
+      <div class="tablewrap">
+        <table class="facts-table">
+          <thead><tr><th></th><th><i class="sw a"></i>A CUDA Workstation</th><th><i class="sw b"></i>B Value NVIDIA</th><th><i class="sw c"></i>C AMD Big-Memory Box</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">GPUs</th><td>2 &times; RTX PRO 6000 Max-Q, 96 GB each, then up to 4</td><td>4 &times; RTX PRO 5000, 72 GB each</td><td>14 &times; Radeon AI PRO R9700, 32 GB each, capped at 210 W</td></tr>
+            <tr><th scope="row">CPU and RAM</th><td>Threadripper PRO 9975WX, 128 GB DDR5</td><td>Threadripper PRO 9975WX, 128 GB DDR5</td><td>32-core Genoa, 32 GB DDR5</td></tr>
+            <tr><th scope="row">Power at full load</th><td>About 1.2 kW with 2 cards, 1.85 kW with 4</td><td>About 1.85 kW</td><td>Up to 3.4 kW (two 1700 W supplies)</td></tr>
+            <tr><th scope="row">Circuit</th><td>120 V works up to 2 cards, 240 V after that</td><td>240 V</td><td>240 V, or two separate circuits</td></tr>
+            <tr><th scope="row">Software</th><td>CUDA. Newer FP4 model formats are still rough on this chip</td><td>CUDA. Same FP4 caveat as A</td><td>AMD ROCm. What ships on the box was not verified</td></tr>
+            <tr><th scope="row">Buying terms</th><td>Retail. Some resellers ask for export-agreement paperwork on the 6000</td><td>Retail. Stock of the 72 GB card varies by seller</td><td>Wire payment only. 30-day return with a 20% restocking fee, which is $10,000</td></tr>
+            <tr><th scope="row">Biggest risk</th><td>Card prices are up 79% to 87% since launch and may step up again</td><td>Sources disagree on whether a 120B-class model fits one 72 GB card</td><td>No CUDA. Little system RAM. An unproven software stack</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-pick">
+    <div class="sec-head"><h2 id="h-pick">Pick this if</h2></div>
+    <div class="pickgrid">
+      <div class="card"><div class="build-top"><span class="sw a"></span><span class="build-name">A &middot; CUDA Workstation</span></div><p>You want one machine for Kaggle, rendering, game development and the swarm, and you are fine adding a card a month.</p></div>
+      <div class="card"><div class="build-top"><span class="sw b"></span><span class="build-name">B &middot; Value NVIDIA</span></div><p>Memory per dollar matters most, you stay on CUDA, and you accept about three quarters of the speed per card.</p></div>
+      <div class="card"><div class="build-top"><span class="sw c"></span><span class="build-name">C &middot; AMD Big-Memory Box</span></div><p>You mainly want to serve very large open models, and you do not need CUDA for Kaggle or rendering.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Prices were read on 8 November 2026 from Central Computer and Newegg listings and from tinygrad.org. Several Newegg sellers are third parties and some listings are final sale. The RTX PRO 6000 launched at $8,565 and now sells for $14.8k to $17.0k.</p>
+    <p>Cost per GB, power and the timeline are the author's arithmetic. The RTX PRO 5000 speed figure comes from one blog estimate. DRAM and GPU prices are moving fast, so check each price again before ordering. Other options, such as a Mac Studio or a DGX Spark as a second machine, are covered in the full report.</p>
+  </footer>
+</div>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var BUILDS = [
+    { k: 'A', name: 'CUDA Workstation', css: '--a' },
+    { k: 'B', name: 'Value NVIDIA', css: '--b' },
+    { k: 'C', name: 'AMD Big-Memory Box', css: '--c' }
+  ];
+  var tip = document.getElementById('tip');
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function place(x, y) {
+    var w = tip.offsetWidth, h = tip.offsetHeight, left = x + 14, top = y + 14;
+    if (left + w > window.innerWidth - 8) left = x - w - 14;
+    if (left < 8) left = 8;
+    if (top + h > window.innerHeight - 8) top = y - h - 14;
+    if (top < 8) top = 8;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function showTip(x, y, title, rows, extra) {
+    tip.replaceChildren();
+    var t = document.createElement('div'); t.className = 'tt'; t.textContent = title; tip.appendChild(t);
+    rows.forEach(function (r) {
+      var d = document.createElement('div'); d.className = 'tr';
+      var key = document.createElement('span'); key.className = 'key'; key.style.background = 'var(' + r.css + ')'; d.appendChild(key);
+      var v = document.createElement('strong'); v.textContent = r.value; d.appendChild(v);
+      var n = document.createElement('span'); n.className = 'nm'; n.textContent = r.name; d.appendChild(n);
+      tip.appendChild(d);
+    });
+    if (extra) { var ex = document.createElement('div'); ex.className = 'ex'; ex.textContent = extra; tip.appendChild(ex); }
+    tip.hidden = false; place(x, y);
+  }
+  function hideTip() { tip.hidden = true; }
+  function wire(node, getTip) {
+    function onMove(e) { var t = getTip(); showTip(e.clientX, e.clientY, t.title, t.rows, t.extra); }
+    node.addEventListener('pointerenter', onMove);
+    node.addEventListener('pointermove', onMove);
+    node.addEventListener('pointerdown', onMove);
+    node.addEventListener('pointerleave', hideTip);
+    node.addEventListener('focus', function () {
+      var r = node.getBoundingClientRect(); var t = getTip();
+      showTip(r.left + r.width / 2, r.top + r.height / 2, t.title, t.rows, t.extra);
+    });
+    node.addEventListener('blur', hideTip);
+  }
+  function fmtMoney(v) { return '$' + (Math.round(v * 10) / 10).toFixed(1) + 'k'; }
+
+  /* ---------- horizontal bar chart: one bar per build ---------- */
+  function barChart(hostId, tableId, cfg) {
+    var W = 340, rowH = 46, top = 6, x0 = 26, pw = 226, H = top + cfg.rows.length * rowH + 6;
+    var max = Math.max.apply(null, cfg.rows.map(function (r) { return r.v; }));
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'chart', role: 'img',
+      'aria-label': cfg.title + ': ' + cfg.rows.map(function (r) { return r.k + ' ' + cfg.fmt(r.v); }).join(', ') });
+    el('line', { x1: x0, x2: x0, y1: top, y2: H - 6, 'class': 'axis' }, svg);
+    cfg.rows.forEach(function (r, i) {
+      var yc = top + i * rowH + rowH / 2, bh = 20, y = yc - bh / 2, w = Math.max(3, r.v / max * pw), rad = 4;
+      el('text', { x: 0, y: yc + 4, 'class': 'lab' }, svg).textContent = r.k;
+      el('path', { d: 'M' + x0 + ',' + y + ' H' + (x0 + w - rad) + ' a' + rad + ',' + rad + ' 0 0 1 ' + rad + ',' + rad +
+        ' V' + (y + bh - rad) + ' a' + rad + ',' + rad + ' 0 0 1 ' + (-rad) + ',' + rad + ' H' + x0 + ' Z',
+        'class': 'f' + r.k.toLowerCase() }, svg);
+      el('text', { x: x0 + w + 8, y: yc + 4, 'class': 'val' }, svg).textContent = cfg.fmt(r.v);
+      var b = BUILDS[i];
+      var hit = el('rect', { x: 0, y: top + i * rowH, width: W, height: rowH, 'class': 'hit', tabindex: 0,
+        'aria-label': r.k + ' ' + b.name + ', ' + cfg.fmt(r.v) + '. ' + r.note }, svg);
+      wire(hit, function () { return { title: cfg.title, rows: [{ css: b.css, value: cfg.fmt(r.v), name: r.k + ' ' + b.name }], extra: r.note }; });
+    });
+    document.getElementById(hostId).appendChild(svg);
+    table(tableId, [cfg.col].concat([]), cfg.rows.map(function (r, i) { return [r.k + ' ' + BUILDS[i].name, cfg.fmt(r.v), r.note]; }), ['Build', cfg.col, 'What it covers']);
+  }
+
+  /* ---------- grouped columns by month, optional cash step line ---------- */
+  function groupChart(hostId, tableId, cfg) {
+    var W = 540, H = 300, L = 48, R = 76, T = 14, B = 36, pw = W - L - R, ph = H - T - B;
+    var n = cfg.months.length, gw = pw / n, bw = 18, gap = 2, ns = cfg.series.length;
+    var y = function (v) { return T + ph - (v / cfg.yMax) * ph; };
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'chart', role: 'img', 'aria-label': cfg.title + ' by month. Use the table view for exact values.' });
+    cfg.ticks.forEach(function (t) {
+      el('line', { x1: L, x2: L + pw, y1: y(t), y2: y(t), 'class': t === 0 ? 'axis' : 'gridline' }, svg);
+      var tx = el('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end', 'class': 'tick' }, svg); tx.textContent = cfg.tickFmt(t);
+    });
+    cfg.months.forEach(function (m, i) {
+      var tx = el('text', { x: L + i * gw + gw / 2, y: H - B + 20, 'text-anchor': 'middle', 'class': 'lab' }, svg); tx.textContent = m;
+    });
+    var groupW = ns * bw + (ns - 1) * gap;
+    cfg.series.forEach(function (s, j) {
+      cfg.months.forEach(function (m, i) {
+        var v = s.values[i]; if (!(v > 0)) return;
+        var x = L + i * gw + (gw - groupW) / 2 + j * (bw + gap), yt = y(v), yb = y(0), h = yb - yt, r = Math.min(4, h);
+        el('path', { d: 'M' + x + ',' + yb + ' V' + (yt + r) + ' a' + r + ',' + r + ' 0 0 1 ' + r + ',' + (-r) +
+          ' H' + (x + bw - r) + ' a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r + ' V' + yb + ' Z', 'class': 'f' + s.k.toLowerCase() }, svg);
+      });
+    });
+    if (cfg.cash) {
+      var d = '';
+      cfg.cash.forEach(function (v, i) { d += (i === 0 ? 'M' : 'V' + y(v)) + (i === 0 ? L + ',' + y(v) : '') + ' H' + (L + (i + 1) * gw); });
+      el('path', { d: d, 'class': 'cash' }, svg);
+      var last = cfg.cash[cfg.cash.length - 1];
+      var c1 = el('text', { x: L + pw + 8, y: y(last) - 2, 'class': 'cashlab' }, svg); c1.textContent = 'Cash';
+      var c2 = el('text', { x: L + pw + 8, y: y(last) + 11, 'class': 'cashlab' }, svg); c2.textContent = 'available';
+    }
+    cfg.months.forEach(function (m, i) {
+      var hit = el('rect', { x: L + i * gw, y: T, width: gw, height: ph, 'class': 'hit', tabindex: 0,
+        'aria-label': m + ': ' + cfg.series.map(function (s) { return s.k + ' ' + cfg.fmt(s.values[i]); }).join(', ') +
+          (cfg.cash ? ', cash ' + cfg.fmt(cfg.cash[i]) : '') }, svg);
+      wire(hit, function () {
+        var rows = cfg.series.map(function (s) { return { css: s.css, value: cfg.fmt(s.values[i]), name: s.k + ' ' + s.name }; });
+        if (cfg.cash) rows.push({ css: '--ink', value: cfg.fmt(cfg.cash[i]), name: 'Cash available' });
+        var notes = cfg.series.map(function (s) { return s.notes && s.notes[i] ? s.k + ': ' + s.notes[i] : ''; }).filter(Boolean).join(' ');
+        return { title: m, rows: rows, extra: notes };
+      });
+    });
+    document.getElementById(hostId).appendChild(svg);
+    var head = ['Month'].concat(cfg.series.map(function (s) { return s.k + ' ' + s.name; }));
+    if (cfg.cash) head.push('Cash available');
+    var rows = cfg.months.map(function (m, i) {
+      var r = [m].concat(cfg.series.map(function (s) { return cfg.fmt(s.values[i]); }));
+      if (cfg.cash) r.push(cfg.fmt(cfg.cash[i]));
+      return r;
+    });
+    table(tableId, null, rows, head);
+  }
+
+  function table(hostId, _unused, rows, head) {
+    var t = document.createElement('table');
+    var thead = document.createElement('thead'), tr = document.createElement('tr');
+    head.forEach(function (h, i) { var th = document.createElement('th'); th.textContent = h; if (i > 0 && head.length > 3) th.className = 'num'; tr.appendChild(th); });
+    thead.appendChild(tr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var row = document.createElement('tr');
+      r.forEach(function (c, i) { var td = document.createElement('td'); td.textContent = c; if (i > 0 && head.length > 3) td.className = 'num'; row.appendChild(td); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb); document.getElementById(hostId).appendChild(t);
+  }
+
+  /* ---------- data ---------- */
+  barChart('c-cost', 't-cost', {
+    title: 'Total cost', col: 'Total cost', fmt: fmtMoney,
+    rows: [
+      { k: 'A', v: 45.9, note: 'Platform $14.3k, circuit $1.0k, two cards at $15.3k each.' },
+      { k: 'B', v: 51.3, note: 'Platform $14.3k, circuit $1.0k, four cards at $9.0k each.' },
+      { k: 'C', v: 51.0, note: 'Box $50.0k plus about $1.0k for a 240 V circuit.' }
+    ]
+  });
+  barChart('c-mem', 't-mem', {
+    title: 'GPU memory', col: 'GPU memory', fmt: function (v) { return v + ' GB'; },
+    rows: [
+      { k: 'A', v: 192, note: '2 cards of 96 GB.' },
+      { k: 'B', v: 288, note: '4 cards of 72 GB.' },
+      { k: 'C', v: 448, note: '14 cards of 32 GB.' }
+    ]
+  });
+  barChart('c-gb', 't-gb', {
+    title: 'Cost per GB of GPU memory', col: 'Dollars per GB', fmt: function (v) { return '$' + Math.round(v); },
+    rows: [
+      { k: 'A', v: 45900 / 192, note: '$45.9k for 192 GB. Falls to about $199 per GB at four cards.' },
+      { k: 'B', v: 51300 / 288, note: '$51.3k for 288 GB.' },
+      { k: 'C', v: 51000 / 448, note: '$51.0k for 448 GB.' }
+    ]
+  });
+
+  var MONTHS = ['Thanksgiving', 'Dec', 'Jan', 'Feb', 'Mar'];
+  groupChart('c-spend', 't-spend', {
+    title: 'Money spent so far', months: MONTHS, yMax: 100, ticks: [0, 20, 40, 60, 80, 100],
+    tickFmt: function (v) { return '$' + v + 'k'; }, fmt: fmtMoney,
+    cash: [20, 40, 60, 80, 100],
+    series: [
+      { k: 'A', name: BUILDS[0].name, css: '--a', values: [14.3, 30.6, 45.9, 61.2, 81.7],
+        notes: ['Platform only.', 'Card 1 and the circuit.', 'Card 2.', 'Card 3.', 'Card 4 and a second RAM kit.'] },
+      { k: 'B', name: BUILDS[1].name, css: '--b', values: [14.3, 24.3, 33.3, 42.3, 51.3],
+        notes: ['Platform only.', 'Card 1 and the circuit.', 'Card 2.', 'Card 3.', 'Card 4.'] },
+      { k: 'C', name: BUILDS[2].name, css: '--c', values: [0, 0, 51.0, 51.0, 51.0],
+        notes: ['', '', 'Order placed and wire sent. Ships in 1 to 8 weeks.', '', ''] }
+    ]
+  });
+  groupChart('c-owned', 't-owned', {
+    title: 'GPU memory you own', months: MONTHS, yMax: 500, ticks: [0, 100, 200, 300, 400, 500],
+    tickFmt: function (v) { return v; }, fmt: function (v) { return v + ' GB'; },
+    series: [
+      { k: 'A', name: BUILDS[0].name, css: '--a', values: [0, 96, 192, 288, 384] },
+      { k: 'B', name: BUILDS[1].name, css: '--b', values: [0, 72, 144, 216, 288] },
+      { k: 'C', name: BUILDS[2].name, css: '--c', values: [0, 0, 0, 448, 448],
+        notes: ['', '', 'Ordered in January, not yet delivered.', 'Delivery lands between February and March.', ''] }
+    ]
+  });
+
+  /* ---------- rating matrix ---------- */
+  var JOBS = [
+    { job: 'Kaggle competitions', g: ['A', 'B+', 'C-'], s: [4, 3, 1] },
+    { job: 'Video rendering', g: ['A', 'B+', 'C'], s: [4, 3, 1] },
+    { job: 'Game development', g: ['B', 'B', 'C+'], s: [3, 3, 2] },
+    { job: 'Agent swarm', g: ['A', 'A-', 'B-'], s: [4, 4, 2] }
+  ];
+  var m = document.getElementById('matrix');
+  var cap = document.createElement('caption'); cap.className = 'note'; cap.style.textAlign = 'left'; cap.style.captionSide = 'bottom'; cap.textContent = '';
+  var th = document.createElement('thead'), hr = document.createElement('tr');
+  var corner = document.createElement('th'); corner.textContent = 'Job'; hr.appendChild(corner);
+  BUILDS.forEach(function (b) {
+    var h = document.createElement('th'); h.style.color = 'var(--ink)'; h.style.fontSize = '13.5px'; h.style.fontWeight = '600';
+    var sw = document.createElement('i'); sw.className = 'sw ' + b.k.toLowerCase(); sw.style.display = 'inline-block'; sw.style.verticalAlign = '-1px'; sw.style.marginRight = '8px';
+    h.appendChild(sw); h.appendChild(document.createTextNode(b.k + ' ' + b.name)); hr.appendChild(h);
+  });
+  th.appendChild(hr); m.appendChild(th);
+  var tbd = document.createElement('tbody');
+  JOBS.forEach(function (j) {
+    var tr = document.createElement('tr');
+    var jh = document.createElement('th'); jh.scope = 'row'; jh.textContent = j.job; jh.style.color = 'var(--ink)'; jh.style.fontWeight = '500'; tr.appendChild(jh);
+    BUILDS.forEach(function (b, i) {
+      var td = document.createElement('td');
+      var wrap = document.createElement('span'); wrap.className = 'meter';
+      wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', j.job + ', ' + b.name + ': ' + j.s[i] + ' of 4, grade ' + j.g[i]);
+      var segs = document.createElement('span'); segs.className = 'segs';
+      for (var q = 0; q < 4; q++) { var sg = document.createElement('span'); sg.className = 'seg' + (q < j.s[i] ? ' on ' + b.k.toLowerCase() : ''); segs.appendChild(sg); }
+      var gr = document.createElement('span'); gr.className = 'grade'; gr.textContent = j.g[i];
+      wrap.appendChild(segs); wrap.appendChild(gr); td.appendChild(wrap); tr.appendChild(td);
+    });
+    tbd.appendChild(tr);
+  });
+  m.appendChild(tbd);
+})();
+</script>
+
+</body>
+</html>
