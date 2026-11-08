@@ -185,7 +185,7 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
         <li><span>Machine</span><span>32-core Genoa, 32 GB RAM, 14 Radeon AI PRO R9700</span></li>
         <li><span>Buying</span><span>One order, wire payment, ships in 1 to 8 weeks</span></li>
       </ul>
-      <p class="pick">The most memory for the money. Built for serving very large open models.</p>
+      <p class="pick">The highest raw ceiling per dollar. Built for serving very large open models, and it asks for the most tuning work.</p>
     </article>
   </div>
 
@@ -216,10 +216,29 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
     <p class="note">A reaches 4 cards in March, including a second 128 GB RAM kit. At the same card-a-month pace, B finishes in March for $51.3k. Memory for C counts from delivery, which falls between February and March.</p>
   </section>
 
+  <section aria-labelledby="h-ceiling">
+    <div class="sec-head">
+      <h2 id="h-ceiling">The ceiling if you optimize hard</h2>
+      <p>The ratings further down describe what each build does with today's software. The agent swarm is the one job where you control the software, so its ceiling matters. These charts compare raw hardware limits per dollar for the same three configurations. Real throughput lands well below any ceiling. The best measured 8-card RTX PRO 6000 run reached under 5% of its derived memory-bandwidth limit, so the headroom is large on every build.</p>
+    </div>
+    <div class="legend" aria-label="Legend"><span><i class="sw a"></i>A CUDA Workstation</span><span><i class="sw b"></i>B Value NVIDIA</span><span><i class="sw c"></i>C AMD Big-Memory Box</span></div>
+    <div class="grid3">
+      <div class="card"><h3>Memory bandwidth per $1k</h3><p class="sub">GB/s, all cards combined</p><div id="c-bw"></div><details><summary>Table view</summary><div class="tablewrap" id="t-bw"></div></details></div>
+      <div class="card"><h3>GPU memory per $1k</h3><p class="sub">Gigabytes</p><div id="c-mpd"></div><details><summary>Table view</summary><div class="tablewrap" id="t-mpd"></div></details></div>
+      <div class="card"><h3>Compute per $1k</h3><p class="sub">Headline INT8 or FP8-class TOPS, all cards combined</p><div id="c-tops"></div><details><summary>Table view</summary><div class="tablewrap" id="t-tops"></div></details></div>
+    </div>
+    <div class="pickgrid" style="margin-top:16px">
+      <div class="card"><div class="build-top"><span class="sw a"></span><span class="build-name">What caps A</span></div><p>96 GB per card lets a model of up to about 100B parameters run on one card with no card-to-card traffic. In one benchmark an 8-card box of single-card replicas reached 90% of an 8 &times; H100 box, against 58% with 8-way tensor parallelism. FP4 tensor cores double compute and halve weight bytes compared with FP8. The FP4 kernels for this chip were still rough through August.</p></div>
+      <div class="card"><div class="build-top"><span class="sw b"></span><span class="build-name">What caps B</span></div><p>The same FP4 hardware as A, with 72 GB per card at about three quarters of the speed. It has more bandwidth and memory per dollar than A, on the same proven software. Models that need more than 72 GB of weights have to span two cards.</p></div>
+      <div class="card"><div class="build-top"><span class="sw c"></span><span class="build-name">What caps C</span></div><p>The highest raw bandwidth, memory and compute per dollar. Each card holds only 32 GB, so most large models spread over 4 to 8 cards on half-width PCIe links with no NVLink. No source found lists FP4 support on these cards. Community reports say vLLM needed patches to use the FP8 matrix units, and one user gained 9% by tuning kernel shapes for the R9700. The box is full at 14 cards and capped at 210 W per card.</p></div>
+    </div>
+    <p class="note"><strong>Tuning lifts only the software you control.</strong> Your own serving and training code can be optimized on any of the three builds. Resolve, Redshift, Octane, V-Ray and Unreal are closed software, and Kaggle scores code competitions on NVIDIA hardware, so tuning will not raise C's fit for rendering or Kaggle.</p>
+  </section>
+
   <section aria-labelledby="h-fit">
     <div class="sec-head">
       <h2 id="h-fit">What each build is good at</h2>
-      <p>Four segments is the best fit. The grades are the author's estimates from the research, not benchmark results.</p>
+      <p>Four segments is the best fit. The grades are the author's estimates from the research, not benchmark results. The ceiling row weighs raw limits per dollar, interconnect and how much software work is still ahead.</p>
     </div>
     <div class="facts-card">
       <div class="tablewrap">
@@ -240,6 +259,8 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
           <tbody>
             <tr><th scope="row">GPUs</th><td>2 &times; RTX PRO 6000 Max-Q, 96 GB each, then up to 4</td><td>4 &times; RTX PRO 5000, 72 GB each</td><td>14 &times; Radeon AI PRO R9700, 32 GB each, capped at 210 W</td></tr>
             <tr><th scope="row">CPU and RAM</th><td>Threadripper PRO 9975WX, 128 GB DDR5</td><td>Threadripper PRO 9975WX, 128 GB DDR5</td><td>32-core Genoa, 32 GB DDR5</td></tr>
+            <tr><th scope="row">Memory bandwidth per card</th><td>1,792 GB/s</td><td>1,344 GB/s</td><td>640 GB/s</td></tr>
+            <tr><th scope="row">FP4 hardware</th><td>Yes</td><td>Yes</td><td>No source found lists it</td></tr>
             <tr><th scope="row">Power at full load</th><td>About 1.2 kW with 2 cards, 1.85 kW with 4</td><td>About 1.85 kW</td><td>Up to 3.4 kW (two 1700 W supplies)</td></tr>
             <tr><th scope="row">Circuit</th><td>120 V works up to 2 cards, 240 V after that</td><td>240 V</td><td>240 V, or two separate circuits</td></tr>
             <tr><th scope="row">Software</th><td>CUDA. Newer FP4 model formats are still rough on this chip</td><td>CUDA. Same FP4 caveat as A</td><td>AMD ROCm. What ships on the box was not verified</td></tr>
@@ -254,15 +275,15 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
   <section aria-labelledby="h-pick">
     <div class="sec-head"><h2 id="h-pick">Pick this if</h2></div>
     <div class="pickgrid">
-      <div class="card"><div class="build-top"><span class="sw a"></span><span class="build-name">A &middot; CUDA Workstation</span></div><p>You want one machine for Kaggle, rendering, game development and the swarm, and you are fine adding a card a month.</p></div>
+      <div class="card"><div class="build-top"><span class="sw a"></span><span class="build-name">A &middot; CUDA Workstation</span></div><p>You want one machine for Kaggle, rendering, game development and the swarm, with software that already works and room to add a card a month.</p></div>
       <div class="card"><div class="build-top"><span class="sw b"></span><span class="build-name">B &middot; Value NVIDIA</span></div><p>Memory per dollar matters most, you stay on CUDA, and you accept about three quarters of the speed per card.</p></div>
-      <div class="card"><div class="build-top"><span class="sw c"></span><span class="build-name">C &middot; AMD Big-Memory Box</span></div><p>You mainly want to serve very large open models, and you do not need CUDA for Kaggle or rendering.</p></div>
+      <div class="card"><div class="build-top"><span class="sw c"></span><span class="build-name">C &middot; AMD Big-Memory Box</span></div><p>You will tune the serving stack yourself and want the highest raw throughput per dollar for the swarm. You accept splitting models across many small cards and a less proven software stack, and you do not need CUDA for Kaggle or rendering.</p></div>
     </div>
   </section>
 
   <footer>
     <p>Prices were read on 8 November 2026 from Central Computer and Newegg listings and from tinygrad.org. Several Newegg sellers are third parties and some listings are final sale. The RTX PRO 6000 launched at $8,565 and now sells for $14.8k to $17.0k.</p>
-    <p>Cost per GB, power and the timeline are the author's arithmetic. The RTX PRO 5000 speed figure comes from one blog estimate. DRAM and GPU prices are moving fast, so check each price again before ordering. Other options, such as a Mac Studio or a DGX Spark as a second machine, are covered in the full report.</p>
+    <p>Cost per GB, power, the ceiling charts and the timeline are the author's arithmetic. The RTX PRO 5000 speed figure comes from one blog estimate. The R9700 figures (640 GB/s and 766 INT8 TOPS) come from vendor and retailer spec pages, and the sources found do not say whether AMD's TOPS count sparsity. The NVIDIA FP8-class figures are half the published FP4 headline numbers. DRAM and GPU prices are moving fast, so check each price again before ordering. Other options, such as a Mac Studio or a DGX Spark as a second machine, are covered in the full report.</p>
   </footer>
 </div>
 
@@ -436,6 +457,32 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
     ]
   });
 
+  /* ceiling per $1k, using the same three configurations as the cost chart */
+  barChart('c-bw', 't-bw', {
+    title: 'Memory bandwidth per $1k', col: 'GB/s per $1k', fmt: function (v) { return Math.round(v) + ' GB/s'; },
+    rows: [
+      { k: 'A', v: 3584 / 45.9, note: '2 cards at 1,792 GB/s is 3,584 GB/s for $45.9k.' },
+      { k: 'B', v: 5376 / 51.3, note: '4 cards at 1,344 GB/s is 5,376 GB/s for $51.3k.' },
+      { k: 'C', v: 8960 / 51.0, note: '14 cards at 640 GB/s is 8,960 GB/s for $51.0k.' }
+    ]
+  });
+  barChart('c-mpd', 't-mpd', {
+    title: 'GPU memory per $1k', col: 'GB per $1k', fmt: function (v) { return v.toFixed(1) + ' GB'; },
+    rows: [
+      { k: 'A', v: 192 / 45.9, note: '192 GB for $45.9k.' },
+      { k: 'B', v: 288 / 51.3, note: '288 GB for $51.3k.' },
+      { k: 'C', v: 448 / 51.0, note: '448 GB for $51.0k.' }
+    ]
+  });
+  barChart('c-tops', 't-tops', {
+    title: 'Compute per $1k', col: 'TOPS per $1k', fmt: function (v) { return Math.round(v) + ' TOPS'; },
+    rows: [
+      { k: 'A', v: 3511 / 45.9, note: '2 cards at about 1,756 FP8-class TOPS (half the FP4 headline of 3,511) is 3,511 TOPS.' },
+      { k: 'B', v: 4128 / 51.3, note: '4 cards at about 1,032 FP8-class TOPS (half the FP4 headline of 2,064) is 4,128 TOPS.' },
+      { k: 'C', v: 10724 / 51.0, note: '14 cards at 766 INT8 TOPS is 10,724 TOPS. The source does not say whether AMD counts sparsity.' }
+    ]
+  });
+
   var MONTHS = ['Thanksgiving', 'Dec', 'Jan', 'Feb', 'Mar'];
   groupChart('c-spend', 't-spend', {
     title: 'Money spent so far', months: MONTHS, yMax: 100, ticks: [0, 20, 40, 60, 80, 100],
@@ -466,7 +513,8 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
     { job: 'Kaggle competitions', g: ['A', 'B+', 'C-'], s: [4, 3, 1] },
     { job: 'Video rendering', g: ['A', 'B+', 'C'], s: [4, 3, 1] },
     { job: 'Game development', g: ['B', 'B', 'C+'], s: [3, 3, 2] },
-    { job: 'Agent swarm', g: ['A', 'A-', 'B-'], s: [4, 4, 2] }
+    { job: 'Agent swarm, today', g: ['A', 'A-', 'B-'], s: [4, 4, 2] },
+    { job: 'Agent swarm, ceiling', g: ['B+', 'B+', 'A-'], s: [3, 3, 4] }
   ];
   var m = document.getElementById('matrix');
   var cap = document.createElement('caption'); cap.className = 'note'; cap.style.textAlign = 'left'; cap.style.captionSide = 'bottom'; cap.textContent = '';
